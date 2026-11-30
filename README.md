@@ -1,6 +1,6 @@
 # Saúde Recife — Frontend
 
-Aplicação web responsiva e PWA do Saúde Recife. Pacientes pesquisam clínicas e profissionais, consultam disponibilidades, agendam atendimentos e acompanham consultas. Há também painéis para profissionais e administradores.
+Aplicação web responsiva e PWA do Saúde Recife. Pacientes buscam profissionais e unidades, agendam e acompanham consultas, usam o Assistente de IA e recebem notificações. Há também áreas para profissionais de saúde e administradores.
 
 ## Tecnologias
 
@@ -9,26 +9,37 @@ Aplicação web responsiva e PWA do Saúde Recife. Pacientes pesquisam clínicas
 - Tailwind CSS
 - Axios
 - Lucide React
+- Service Worker (PWA e Web Push)
 
-## Execução local
+## Estrutura
 
-Requer Node.js 18+ e a API em execução.
+```text
+public/            manifest, service worker e imagens
+src/components/    componentes reutilizáveis
+src/contexts/      sessão, autenticação e preferências
+src/pages/         telas de paciente, profissional e administração
+src/services/      cliente HTTP e contratos da API
+src/utils/         notificações push e acessibilidade
+src/App.jsx        rotas e proteção de acesso
+src/main.jsx       inicialização
+```
+
+## Pré-requisitos
+
+- Node.js 20 ou superior
+- Backend do Saúde Recife em execução (local ou no Render)
+
+## Instalação e execução local
 
 ```powershell
-cd eqp7PI-FRONTEND-main
 npm install
 Copy-Item .env.example .env
 npm run dev
 ```
 
-Abra `http://localhost:5173`. A porta é fixa: se estiver ocupada, o processo falha em vez de iniciar outra cópia em uma porta diferente.
+Abra `http://localhost:5173`.
 
-```powershell
-npm run lint
-npm run build
-```
-
-## Ambiente
+## Variáveis de ambiente
 
 Crie `.env` a partir de `.env.example`:
 
@@ -36,19 +47,40 @@ Crie `.env` a partir de `.env.example`:
 VITE_API_URL=http://localhost:5000/api
 ```
 
-## Estrutura
+Em desenvolvimento, se `VITE_API_URL` não for definida, o cliente usa `http://localhost:5000/api`. Em produção, a aplicação usa o mesmo domínio (`/api`) como fallback, portanto **defina `VITE_API_URL` na Vercel** apontando para a URL do backend no Render.
+
+## Scripts
 
 ```text
-src/
-├── components/       # Componentes reutilizáveis
-├── contexts/         # Sessão e autenticação
-├── pages/            # Telas de paciente, profissional e administração
-├── services/         # Cliente HTTP e contratos da API
-├── App.jsx           # Rotas e proteção de acesso
-└── main.jsx          # Inicialização da aplicação
-public/
-├── manifest.webmanifest
-└── sw.js
+npm run dev      # desenvolvimento
+npm run build    # build de produção (saída em dist/)
+npm run preview  # prévia do build
+npm run lint     # análise estática
 ```
 
-As telas consomem a API REST. Não há dados estáticos de profissionais, clínicas, consultas ou avaliações no frontend.
+## Publicação na Vercel
+
+1. Importe o repositório na Vercel.
+2. Framework: **Vite** (detecção automática).
+3. Build Command: `npm run build`.
+4. Output Directory: `dist`.
+5. Em **Environment Variables**, cadastre:
+
+| Variável | Valor |
+| --- | --- |
+| `VITE_API_URL` | `https://<seu-backend>.onrender.com/api` |
+
+O arquivo `vercel.json` já contém o rewrite necessário para as rotas SPA.
+
+## Comunicação com o backend
+
+- Todas as chamadas passam por `src/services/api.js`.
+- O token JWT é enviado pelo interceptor do Axios.
+- Notificações push exigem HTTPS (Vercel já fornece).
+- O service worker nunca armazena respostas da API em cache.
+
+## Observações
+
+- Preferências de tema escuro, modo de visão e notificações são salvas no banco e aplicadas no login.
+- Dados de demonstração ficam apenas em scripts do repositório backend; não há dados sensíveis neste frontend.
+- Não versionar `.env` nem arquivos `*.local`.

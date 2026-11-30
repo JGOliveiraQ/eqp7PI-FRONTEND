@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import LoginPage from './pages/LoginPage';
+import { PublicPrivacy, PublicTerms } from './pages/PublicDocuments';
+import SupportChat from './pages/SupportChat';
 import CadastroPage from './pages/CadastroPage';
 import RecuperarSenhaPage from './pages/RecuperarSenhaPage';
 import Unidades from './pages/Unidades';
@@ -14,9 +16,9 @@ import {
   DoctorProfile,
   EditPatientProfile,
   HealthAssistant,
-  HealthPlan,
   HelpSupport,
   MyAppointments,
+  NotificationDetail,
   PatientHome,
   PatientNotifications,
   PatientProfile,
@@ -70,7 +72,9 @@ function App() {
     <div className="min-h-screen bg-[#f3f7f5]">
       <Routes>
         <Route path="/login" element={token ? <Navigate to="/" replace /> : <LoginPage />} />
-        <Route path="/cadastro" element={token ? <Navigate to="/" replace /> : <CadastroPage />} />
+<Route path="/termos-uso" element={<PublicTerms />} />
+<Route path="/privacidade-publica" element={<PublicPrivacy />} />
+        <Route path="/cadastro" element={<CadastroPage />} />
         <Route path="/recuperar-senha" element={token ? <Navigate to="/" replace /> : <RecuperarSenhaPage />} />
         <Route path="/cadastro/sucesso" element={<CadastroSucessoPage />} />
         <Route path="/" element={token ? usuario?.tipo === 'ADMIN' ? <Navigate to="/admin" replace /> : usuario?.tipo === 'MEDICO' ? <Navigate to="/profissional" replace /> : <PatientHome /> : <Navigate to="/login" replace />} />
@@ -84,6 +88,9 @@ function App() {
         <Route path="/profissional/prontuario" element={usuario?.tipo === 'MEDICO' ? <ProfessionalDashboard /> : <Navigate to="/" replace />} />
         <Route path="/profissional/paciente" element={usuario?.tipo === 'MEDICO' ? <ProfessionalDashboard /> : <Navigate to="/" replace />} />
         <Route path="/profissional/notificacoes" element={usuario?.tipo === 'MEDICO' ? <ProfessionalDashboard /> : <Navigate to="/" replace />} />
+<Route path="/profissional/termos" element={usuario?.tipo === 'MEDICO' ? <ProfessionalDashboard /> : <Navigate to="/" replace />} />
+<Route path="/profissional/configuracoes" element={usuario?.tipo === 'MEDICO' ? <ProfessionalDashboard /> : <Navigate to="/" replace />} />
+<Route path="/profissional/ajuda" element={usuario?.tipo === 'MEDICO' ? <ProfessionalDashboard /> : <Navigate to="/" replace />} />
         <Route path="/profissional/perfil" element={usuario?.tipo === 'MEDICO' ? <ProfessionalDashboard /> : <Navigate to="/" replace />} />
         <Route path="/buscar-atendimento" element={token ? <SearchCare /> : <Navigate to="/login" replace />} />
         <Route path="/perfil-medico" element={token ? <DoctorProfile /> : <Navigate to="/login" replace />} />
@@ -96,9 +103,10 @@ function App() {
         <Route path="/reagendar-consulta" element={token ? <RescheduleAppointment /> : <Navigate to="/login" replace />} />
         <Route path="/editar-perfil" element={token ? <EditPatientProfile /> : <Navigate to="/login" replace />} />
         <Route path="/notificacoes" element={token ? <PatientNotifications /> : <Navigate to="/login" replace />} />
-        <Route path="/plano-saude" element={token ? <HealthPlan /> : <Navigate to="/login" replace />} />
+<Route path="/notificacao/:id" element={token ? <NotificationDetail /> : <Navigate to="/login" replace />} />
         <Route path="/privacidade" element={token ? <PrivacyAndSecurity /> : <Navigate to="/login" replace />} />
         <Route path="/ajuda" element={token ? <HelpSupport /> : <Navigate to="/login" replace />} />
+        <Route path="/suporte/:id" element={token && usuario?.tipo === 'PACIENTE' ? <SupportChat /> : <Navigate to="/" replace />} />
         <Route path="/termos" element={token ? <TermsOfUse /> : <Navigate to="/login" replace />} />
 
                 <Route path="*" element={<Navigate to="/login" replace />} />

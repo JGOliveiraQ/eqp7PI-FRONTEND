@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import api, { loginAdministrador, loginMedico, loginPaciente } from '../services/api';
+import { ativarNotificacoesPush } from '../utils/pushNotifications';
+import { aplicarAcessibilidade } from '../utils/acessibilidade';
 
 const AuthContext = createContext(null);
 
@@ -16,7 +18,9 @@ export function AuthProvider({ children }) {
       setToken(tokenSalvo);
       if (usuarioSalvo) {
         try {
-          setUsuario(JSON.parse(usuarioSalvo));
+          const usuarioSalvoObj = JSON.parse(usuarioSalvo);
+          setUsuario(usuarioSalvoObj);
+          aplicarAcessibilidade(usuarioSalvoObj);
         } catch {
           localStorage.removeItem('usuario');
           setUsuario(null);
@@ -25,6 +29,7 @@ export function AuthProvider({ children }) {
     }
 
     setCarregando(false);
+    if (tokenSalvo) ativarNotificacoesPush();
   }, []);
 
   const persistirSessao = (novoToken, novoUsuario) => {
@@ -32,6 +37,8 @@ export function AuthProvider({ children }) {
     localStorage.setItem('usuario', JSON.stringify(novoUsuario));
     setToken(novoToken);
     setUsuario(novoUsuario);
+    aplicarAcessibilidade(novoUsuario);
+    ativarNotificacoesPush();
   };
 
   const login = async (email, senha, perfil = 'paciente') => {
@@ -61,6 +68,15 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('usuario');
     setToken('');
     setUsuario(null);
+    aplicarAcessibilidade(null);
+
+    if ('caches' in window) {
+      caches.keys().then((chaves) => Promise.all(
+        chaves
+          .filter((chave) => chave.startsWith('saude-recife-'))
+          .map((chave) => caches.delete(chave))
+      ));
+    }
   };
 
   const atualizarUsuarioLocal = (usuarioAtualizado) => {

@@ -4,8 +4,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  MessageCircle,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -162,7 +162,8 @@ const dataNascimentoValida = (data) => {
 
 function CadastroPage() {
   const navigate = useNavigate();
-  const { cadastrar } = useAuth();
+  const { cadastrar, token } = useAuth();
+  const tokenAoAbrir = useRef(token);
   const [etapa, setEtapa] = useState(1);
   const [form, setForm] = useState({
     nome: '',
@@ -181,6 +182,10 @@ function CadastroPage() {
   const [carregandoCadastro, setCarregandoCadastro] = useState(false);
   const [digitando, setDigitando] = useState(false);
   const chatContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (tokenAoAbrir.current) navigate('/', { replace: true });
+  }, [navigate]);
 
   const atualizarCampo = (event) => {
     const { name, value } = event.target;
@@ -254,18 +259,29 @@ function CadastroPage() {
 
   const alternarSelecao = (valor) => {
     const perguntaAtual = perguntas[respostas.length];
-    const opcoesExclusivas = ['nenhuma_listada', 'nao_sei'];
+    const opcoesExclusivas = perguntaAtual.tipo !== 'multipla'
+      ? []
+      : perguntaAtual.campo === 'sintomasRecentes'
+        ? ['nenhum_sintoma']
+        : ['nenhuma_listada', 'nao_sei'];
 
-    setSelecaoAtual((atuais) => {
-      if (opcoesExclusivas.includes(valor)) {
-        return atuais.includes(valor) ? [] : [valor];
-      }
+    let proximaSelecao;
 
-      const condicoes = atuais.filter((item) => !opcoesExclusivas.includes(item));
-      return condicoes.includes(valor)
-        ? condicoes.filter((item) => item !== valor)
-        : [...condicoes, valor];
-    });
+    if (opcoesExclusivas.includes(valor)) {
+      proximaSelecao = selecaoAtual.includes(valor) ? [] : [valor];
+    } else {
+      const semExclusivas = selecaoAtual.filter((item) => !opcoesExclusivas.includes(item));
+      proximaSelecao = semExclusivas.includes(valor)
+        ? semExclusivas.filter((item) => item !== valor)
+        : [...semExclusivas, valor];
+    }
+
+    setSelecaoAtual(proximaSelecao);
+
+    if (perguntaAtual.campo === 'condicoesConhecidas' && !proximaSelecao.includes('outra_condicao')) {
+      setOutraCondicao('');
+    }
+
     setErro('');
 
     if (perguntaAtual.tipo !== 'multipla') {
@@ -306,7 +322,7 @@ function CadastroPage() {
             : respostas[0].valor.includes('nao_sei')
               ? 'nao_sei'
               : 'informadas',
-          outraCondicao,
+          outraCondicao: respostas[0].valor.includes('outra_condicao') ? outraCondicao.trim() : '',
           usoMedicacaoContinua: respostas[1].valor,
           alergiasMedicamentos: respostas[2].valor,
           sintomasRecentes: respostas[3]?.valor ?? [],
@@ -362,14 +378,11 @@ function CadastroPage() {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dfeae6] bg-[#f7faf8] text-[#17332d] transition hover:border-[#0f8b5f] hover:text-[#0f8b5f]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e3ece6] bg-white text-[#13251f] transition hover:bg-[#edf8f2] hover:text-[#0f8b5f]"
                   aria-label="Voltar para login"
                 >
                   <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
-                <div className="flex-1 text-center">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#5a6d68]">Passo 1 de 2</p>
-                </div>
                 <div className="h-2.5 w-20 overflow-hidden rounded-full bg-[#e7efe9]">
                   <div className="h-full w-1/2 rounded-full bg-[#0f8b5f]" />
                 </div>
@@ -495,20 +508,19 @@ function CadastroPage() {
 
           </div>
         ) : (
-          <section className="mx-auto max-w-[780px] overflow-hidden rounded-[28px] bg-[#f7faf8] shadow-[0_4px_12px_rgba(18,44,32,0.04)]">
-            <div className="flex items-center justify-between gap-3 bg-[#f7faf8] px-5 py-4 sm:px-7">
+          <section className="mx-auto max-w-[780px] overflow-hidden rounded-[24px] border border-[#e9f0ec] bg-white shadow-[0_6px_18px_rgba(18,44,32,0.06)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#e9f0ec] bg-gradient-to-br from-[#eef8f3] to-white px-5 py-4 sm:px-7">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={voltar}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dfeae6] bg-white text-[#17332d] transition hover:border-[#0f8b5f] hover:text-[#0f8b5f]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e3ece6] bg-white text-[#13251f] transition hover:bg-[#edf8f2] hover:text-[#0f8b5f]"
                   aria-label="Voltar aos dados"
                 >
                   <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#5a6d68]">Passo 2 de 2</p>
-                  <h2 className="mt-1 text-xl font-bold text-[#15362d]">Assistente de IA</h2>
+                  <h2 className="flex items-center gap-2 text-xl font-extrabold text-[#15362d]"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0ba561] text-white"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>Assistente de IA</h2>
                 </div>
               </div>
               <div className="h-2.5 w-24 overflow-hidden rounded-full bg-[#e7efe9]">
@@ -517,18 +529,11 @@ function CadastroPage() {
             </div>
 
             <div className="mx-auto max-w-3xl px-4 py-5 sm:px-8 sm:py-7">
-              <div className="mb-5 flex items-center justify-between gap-3 text-sm font-semibold text-[#5a6d68]">
-                <span className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-[#0f8b5f]" aria-hidden="true" /> Cadastro de saúde</span>
-                <span>{Math.min(respostas.length + 1, perguntas.length)} de {perguntas.length}</span>
-              </div>
+              <div className="mb-5" aria-hidden="true" />
 
-              <div className="mb-6 h-2 overflow-hidden rounded-full bg-[#e7efe9]" aria-hidden="true">
-                <div className="h-full rounded-full bg-[#0f8b5f] transition-all duration-500" style={{ width: `${(respostas.length / perguntas.length) * 100}%` }} />
-              </div>
-
-              <div ref={chatContainerRef} className="max-h-[48vh] min-h-56 space-y-4 overflow-y-auto rounded-[24px] bg-[#f7faf8] p-4 sm:p-5" aria-live="polite" aria-relevant="additions">
+              <div ref={chatContainerRef} className="max-h-[46vh] min-h-56 space-y-4 overflow-y-auto rounded-[24px] border border-[#e9f0ec] bg-white p-4 sm:p-5" aria-live="polite" aria-relevant="additions">
                 <div>
-                  <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dfeae6] bg-white px-4 py-3 text-base leading-relaxed text-[#15362d]">
+                  <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dcebe2] bg-white shadow-[0_2px_8px_rgba(14,47,35,0.03)] px-4 py-3 text-base leading-relaxed text-[#15362d]">
                     Olá, {form.nome.trim().split(/\s+/)[0] || 'que bom ter você aqui'}. Vou registrar algumas informações que você já conhece sobre sua saúde. Isso não é um diagnóstico.
                   </p>
                 </div>
@@ -536,7 +541,7 @@ function CadastroPage() {
                 {respostas.length === 0 && (
                   <div>
                     {digitando ? (
-                      <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dfeae6] bg-white px-4 py-3">
+                      <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dcebe2] bg-white shadow-[0_2px_8px_rgba(14,47,35,0.03)] px-4 py-3">
                         <div className="typing-dots" aria-label="Assistente digitando">
                           <span />
                           <span />
@@ -544,7 +549,7 @@ function CadastroPage() {
                         </div>
                       </div>
                     ) : (
-                      <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dfeae6] bg-white px-4 py-3 text-base leading-relaxed text-[#15362d]">{perguntas[0].texto}</p>
+                      <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dcebe2] bg-white shadow-[0_2px_8px_rgba(14,47,35,0.03)] px-4 py-3 text-base leading-relaxed text-[#15362d]">{perguntas[0].texto}</p>
                     )}
                   </div>
                 )}
@@ -557,7 +562,7 @@ function CadastroPage() {
                     {indice + 1 < perguntas.length && (
                       <div>
                         {digitando && indice + 1 === respostas.length ? (
-                          <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dfeae6] bg-white px-4 py-3">
+                          <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dcebe2] bg-white shadow-[0_2px_8px_rgba(14,47,35,0.03)] px-4 py-3">
                             <div className="typing-dots" aria-label="Assistente digitando">
                               <span />
                               <span />
@@ -565,7 +570,7 @@ function CadastroPage() {
                             </div>
                           </div>
                         ) : (
-                          <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dfeae6] bg-white px-4 py-3 text-base leading-relaxed text-[#15362d]">{perguntas[indice + 1].texto}</p>
+                          <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dcebe2] bg-white shadow-[0_2px_8px_rgba(14,47,35,0.03)] px-4 py-3 text-base leading-relaxed text-[#15362d]">{perguntas[indice + 1].texto}</p>
                         )}
                       </div>
                     )}
@@ -575,7 +580,7 @@ function CadastroPage() {
                 {questionarioConcluido && (
                   <div className="flex items-start gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#dff3e8] text-[#0f8b5f]"><Check className="h-5 w-5" aria-hidden="true" /></div>
-                    <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dfeae6] bg-white px-4 py-3 text-base leading-relaxed text-[#15362d]">Pronto. Suas respostas serão salvas na sua ficha quando você concluir o cadastro.</p>
+                    <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#dcebe2] bg-white shadow-[0_2px_8px_rgba(14,47,35,0.03)] px-4 py-3 text-base leading-relaxed text-[#15362d]">Pronto. Suas respostas serão salvas na sua ficha quando você concluir o cadastro.</p>
                   </div>
                 )}
               </div>

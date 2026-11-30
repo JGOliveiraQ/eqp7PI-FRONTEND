@@ -128,8 +128,9 @@ function LoginPage() {
               </button>
 
               <p className="mt-3 text-center text-[12px] leading-5 text-[#5d706b]">
-                Ao continuar, você concorda com os <span className="font-semibold text-[#0f8b5f]">Termos de Uso</span> e{' '}
-                <span className="font-semibold text-[#0f8b5f]">Política de Privacidade</span>
+                Ao continuar, você concorda com os{' '}
+                <Link to="/termos-uso" className="font-semibold text-[#0f8b5f] hover:underline">Termos de Uso</Link> e{' '}
+                <Link to="/privacidade-publica" className="font-semibold text-[#0f8b5f] hover:underline">Política de Privacidade</Link>
               </p>
             </form>
             </div>
